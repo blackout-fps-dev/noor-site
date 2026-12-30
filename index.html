@@ -690,7 +690,7 @@ footer .fin{display:flex; justify-content:space-between; gap:1rem; flex-wrap:wra
       <h2 class="rv" style="--i:1" data-en="Four steps, and you are done">أربع خطوات وخلاص</h2>
     </div>
     <div class="flow">
-      <div class="fstep surf rv" style="--i:0"><div class="big" data-en="1">١</div><h4 data-en="Install the app">نزّل التطبيق</h4><p data-en="An APK, 70 MB. No store, no account.">ملف APK بحجم ٦٩ ميجا. من غير متجر ومن غير حساب.</p></div>
+      <div class="fstep surf rv" style="--i:0"><div class="big" data-en="1">١</div><h4 data-en="Install the app">نزّل التطبيق</h4><p data-en="An APK. Size varies by build. No store, no account.">ملف APK بحجم «الحجم حسب النسخة». من غير متجر ومن غير حساب.</p></div>
       <div class="fstep surf rv" style="--i:1"><div class="big" data-en="2">٢</div><h4 data-en="Pick your city">اختار مدينتك</h4><p data-en="From a list inside the app. It never asks for your location.">من قايمة جوه التطبيق. مش بيطلب موقعك ولا مرة.</p></div>
       <div class="fstep surf rv" style="--i:2"><div class="big" data-en="3">٣</div><h4 data-en="Allow alarms">اسمح بالمنبّه</h4><p data-en="One permission, so the adhan can ring on time.">إذن واحد، عشان الأذان يرنّ في معاده.</p></div>
       <div class="fstep surf rv" style="--i:3"><div class="big" data-en="4">٤</div><h4 data-en="First adhan">أول أذان</h4><p data-en="It rings even when the phone is on silent.">بيرنّ حتى لو الموبايل على الصامت.</p></div>
@@ -945,14 +945,15 @@ footer .fin{display:flex; justify-content:space-between; gap:1rem; flex-wrap:wra
       <a class="btn3d" href="https://github.com/blackout-fps-dev/rahma-ci/releases/latest/download/noor-latest.apk">
         <svg width="18" height="18"><use href="#i-dl"/></svg><span data-en="Download the app">نزّل التطبيق</span>
       </a>
-      <span class="fine" style="text-align:center" data-en="A direct APK, 70 MB, no store.">ملف APK مباشر، ٦٩ ميجا، من غير متجر.</span>
+      <span class="fine" style="text-align:center" data-en="A direct APK, no store.">ملف APK مباشر، «الحجم حسب النسخة»، من غير متجر.</span>
     </div>
     <div class="dlmeta rv" style="--i:4;justify-content:center">
-      <div><b data-en="70 MB">٦٩ ميجا</b><span data-en="Size">الحجم</span></div>
+      <div><b data-en="Size varies by build">الحجم حسب النسخة</b><span data-en="Size">الحجم</span></div>
       <div><b data-en="Android">أندرويد</b><span data-en="APK">ملف APK</span></div>
       <div><b data-en="Offline">أوفلاين</b><span data-en="No internet needed">من غير نت</span></div>
       <div><b data-en="Free">مجاني</b><span data-en="No ads, no account">من غير إعلانات ولا حساب</span></div>
     </div>
+    <div class="fine" id="apkver" style="text-align:center;margin-block-start:.2rem"></div>
     <p class="fine rv" style="--i:5;text-align:center;margin-inline:auto;max-width:52ch" data-en="It is that size because the whole 604-page mushaf, three tafsirs and the adhan voices are inside it. Prayer times, the mushaf and tafsir work with no internet at all; surah audio downloads from inside the app whenever you want it.">الحجم ده عشان جواه المصحف كله بـ٦٠٤ صفحة، وتلات تفاسير، وأصوات الأذان. عشان كده المواقيت والمصحف والتفسير شغالين من غير نت خالص، وصوت السور بتنزّله من جوّه التطبيق وقت ما تحب.</p>
   </div>
 </section>
@@ -1168,6 +1169,52 @@ footer .fin{display:flex; justify-content:space-between; gap:1rem; flex-wrap:wra
 </script>
 <script>
 if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
+
+<script>
+/* حجم ملف الـAPK ورقم الإصدار من GitHub Releases — الرقم مش مكتوب بالإيد عشان مايكدبش. */
+(function () {
+  var FALLBACK_AR = 'الحجم حسب النسخة', FALLBACK_EN = 'Size varies by build';
+  function arDigits(x){ return String(x).replace(/[0-9]/g, function(d){ return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function lang(){ return (document.documentElement.getAttribute('lang') || 'ar').toLowerCase().indexOf('en') === 0 ? 'en' : 'ar'; }
+  function setPair(el, ar, en){
+    if (!el) return;
+    el.setAttribute('data-ar', ar);
+    el.setAttribute('data-en', en);
+    el.textContent = (lang() === 'en') ? en : ar;
+  }
+  var elHow   = document.querySelector('[data-en^="An APK"]');
+  var elLine  = document.querySelector('[data-en^="A direct APK"]');
+  var elMeta  = document.querySelector('[data-en="Size varies by build"]');
+  var elVer   = document.getElementById('apkver');
+
+  var ctrl = ('AbortController' in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 8000);
+
+  fetch('https://api.github.com/repos/blackout-fps-dev/rahma-ci/releases/latest',
+        { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function (d) {
+      clearTimeout(timer);
+      var a = (d.assets || []).filter(function (x) { return x.name === 'noor-latest.apk'; })[0];
+      if (!a || !a.size) throw new Error('asset missing');
+      var n = Math.round(a.size / 1048576);
+      var szAr = arDigits(n) + ' ميجا', szEn = n + ' MB';
+      setPair(elHow,  'ملف APK بحجم ' + szAr + '. من غير متجر ومن غير حساب.',
+                      'An APK, ' + szEn + '. No store, no account.');
+      setPair(elLine, 'ملف APK مباشر، ' + szAr + '، من غير متجر.',
+                      'A direct APK, ' + szEn + ', no store.');
+      setPair(elMeta, szAr, szEn);
+      var tag = (d.tag_name || '').replace(/^noor-/, '');
+      if (elVer && tag) setPair(elVer, 'إصدار ' + arDigits(tag), 'Version ' + tag);
+      document.documentElement.setAttribute('data-apk-bytes', a.size);
+    })
+    .catch(function () {
+      clearTimeout(timer);
+      setPair(elMeta, FALLBACK_AR, FALLBACK_EN);
+      /* النصوص التانية سايبينها زي ما هي: «الحجم حسب النسخة» — مفيش رقم غلط */
+    });
+})();
 </script>
 </body>
 </html>
